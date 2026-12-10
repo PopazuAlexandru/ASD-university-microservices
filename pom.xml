@@ -5,10 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.university</groupId>
     <artifactId>university-microservices-parent</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <packaging>pom</packaging>
 
     <modules>
+        <module>discovery-server</module>
+        <module>api-gateway</module>
         <module>course-service</module>
         <module>student-service</module>
         <module>professor-service</module>

@@ -1,47 +1,28 @@
 @echo off
-echo ========================================================
-echo Starting all 4 University Microservices (Ports 8081-8084)
-echo ========================================================
+echo ============================================================================
+echo Starting University Microservices Platform (Lab 6 - Eureka + Gateway + CB)
+echo   1. Eureka Discovery Server  : http://localhost:8761
+echo   2. Course Service           : http://localhost:8083
+echo   3. Student Service (+CB)    : http://localhost:8081
+echo   4. Professor Service        : http://localhost:8082
+echo   5. Grading Service          : http://localhost:8084
+echo   6. API Gateway              : http://localhost:8090
+echo ============================================================================
 
-if defined JAVA_HOME (
-    if not exist "%JAVA_HOME%\bin\java.exe" (
-        echo ERROR: JAVA_HOME does not point to a valid JDK installation.
-        exit /b 1
-    )
-    set "PATH=%JAVA_HOME%\bin;%PATH%"
-)
+start "1. Eureka Discovery Server (8761)" cmd /k "cd discovery-server && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else if exist ..\course-service\mvnw.cmd (..\course-service\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
+echo Waiting 12 seconds for Eureka Server to initialize...
+timeout /t 12 /nobreak > nul
 
-for /f "tokens=3" %%V in ('java -version 2^>^&1 ^| findstr /i "version"') do set "JAVA_VERSION=%%~V"
-if not defined JAVA_VERSION (
-    echo ERROR: Java could not be found. Install JDK 25 and set JAVA_HOME or PATH.
-    exit /b 1
-)
-set "JAVA_MAJOR=%JAVA_VERSION:~0,2%"
-if "%JAVA_MAJOR%"=="25" goto java_ok
-
-rem Prefer an installed Temurin 25 JDK if JAVA_HOME still points to an older JDK.
-for /d %%J in ("%ProgramFiles%\Eclipse Adoptium\jdk-25*") do if exist "%%~fJ\bin\java.exe" set "JAVA_HOME=%%~fJ"
-if not defined JAVA_HOME goto java_error
-set "PATH=%JAVA_HOME%\bin;%PATH%"
-set "JAVA_VERSION="
-for /f "tokens=3" %%V in ('java -version 2^>^&1 ^| findstr /i "version"') do set "JAVA_VERSION=%%~V"
-set "JAVA_MAJOR=%JAVA_VERSION:~0,2%"
-if "%JAVA_MAJOR%"=="25" goto java_ok
-
-:java_error
-echo ERROR: Java 25 is required; found Java %JAVA_VERSION%.
-echo Install JDK 25 and set JAVA_HOME or PATH.
-exit /b 1
-
-:java_ok
-
-start "Course Service (8083)" cmd /k "cd course-service && .\mvnw.cmd spring-boot:run"
+start "2. Course Service (8083)" cmd /k "cd course-service && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
 timeout /t 3 /nobreak > nul
-start "Student Service (8081)" cmd /k "cd student-service && .\mvnw.cmd spring-boot:run"
-timeout /t 2 /nobreak > nul
-start "Professor Service (8082)" cmd /k "cd professor-service && .\mvnw.cmd spring-boot:run"
-timeout /t 2 /nobreak > nul
-start "Grading Service (8084)" cmd /k "cd grading-service && .\mvnw.cmd spring-boot:run"
+start "3. Student Service (8081)" cmd /k "cd student-service && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
+timeout /t 3 /nobreak > nul
+start "4. Professor Service (8082)" cmd /k "cd professor-service && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
+timeout /t 3 /nobreak > nul
+start "5. Grading Service (8084)" cmd /k "cd grading-service && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
+timeout /t 5 /nobreak > nul
 
-echo All 4 microservices are starting in separate terminals!
+start "6. API Gateway (8090)" cmd /k "cd api-gateway && if exist mvnw.cmd (.\mvnw.cmd spring-boot:run) else if exist ..\course-service\mvnw.cmd (..\course-service\mvnw.cmd spring-boot:run) else (mvn spring-boot:run)"
+
+echo All 6 services are starting! Open http://localhost:8761 to verify Eureka registrations.
 pause

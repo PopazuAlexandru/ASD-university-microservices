@@ -1,0 +1,320 @@
+{
+  "info": {
+    "name": "Lab 6 - University Microservices (Eureka + API Gateway + Circuit Breaker)",
+    "description": "End-to-End Postman collection routing client requests through Spring Cloud API Gateway (:8090), verifying Netflix Eureka Service Discovery (:8761), and testing Resilience4j Circuit Breaker fallback in Student Service (:8081).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Infrastructure & Discovery Checks",
+      "item": [
+        {
+          "name": "Check Eureka Registered Apps (:8761)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8761",
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check API Gateway Routes (:8090/actuator/gateway/routes)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/actuator/gateway/routes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "actuator",
+                "gateway",
+                "routes"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. End-to-End Flow via API Gateway (:8090)",
+      "item": [
+        {
+          "name": "Step 1 - Create Course via Gateway (POST :8090/api/courses)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"CS-406\",\n  \"title\": \"Cloud-Native Microservices\",\n  \"description\": \"Service Discovery, API Gateways, and Circuit Breakers.\",\n  \"curriculum\": \"Eureka, Spring Cloud Gateway, Resilience4j\",\n  \"credits\": 6\n}"
+            }
+          }
+        },
+        {
+          "name": "Step 2 - Create Student via Gateway (POST :8090/api/students)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/students",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Mihai\",\n  \"lastName\": \"Ionescu\",\n  \"email\": \"mihai.ionescu@student.university.ro\",\n  \"studentGroup\": \"1241 EC\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Step 3 - Create Professor via Gateway (POST :8090/api/professors)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/professors",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "professors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Andrei\",\n  \"lastName\": \"Popescu\",\n  \"email\": \"andrei.popescu@university.ro\",\n  \"department\": \"Computer Science\",\n  \"academicTitle\": \"Lecturer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Step 4 - Assign Course to Professor via Gateway (PUT :8090/api/professors/2/assignments)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/professors/2/assignments",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "professors",
+                "2",
+                "assignments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"courseId\": 2,\n    \"teachingRole\": \"LECTURER\"\n  }\n]"
+            }
+          }
+        },
+        {
+          "name": "Step 5 - Register Student #1 for Course #1 via Gateway (POST :8090/api/students/1/registrations)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/students/1/registrations",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "students",
+                "1",
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Step 6 - Upload Grade for Student #1 via Gateway (POST :8090/api/grades)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8090/api/grades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": 1,\n  \"courseId\": 1,\n  \"score\": 9.8,\n  \"remarks\": \"Dynamic discovery & gateway verified\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Step 7 - Retrieve Student #1 Grades via Gateway (GET :8090/api/students/1/grades)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/students/1/grades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "students",
+                "1",
+                "grades"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Circuit Breaker Demo (Stop Grading Service :8084 & Observe Fallback)",
+      "item": [
+        {
+          "name": "2a. Get Student #1 Grades (Triggers Fallback when Grading Service is Stopped)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/students/1/grades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8090",
+              "path": [
+                "api",
+                "students",
+                "1",
+                "grades"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2b. Inspect Circuit Breaker State (CLOSED -> OPEN -> HALF_OPEN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/actuator/circuitbreakers",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "actuator",
+                "circuitbreakers"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2c. Inspect Circuit Breaker Events History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/actuator/circuitbreakerevents",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "actuator",
+                "circuitbreakerevents"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

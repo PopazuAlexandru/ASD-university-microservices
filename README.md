@@ -1,42 +1,31 @@
-# University Microservices
+# University Microservices Platform (Lab 5 & Lab 6)
 
-A Spring Boot university management application split into four microservices. Each service runs on its own port and uses an in-memory H2 database.
+**Author:** Popazu George Alexandru (Group 1241 EC)
 
-## Services
+## Architecture Overview
 
-| Service | Port | Purpose |
-| --- | ---: | --- |
-| `student-service` | 8081 | Manage students, course registrations, and student grade retrieval |
-| `professor-service` | 8082 | Manage professors and their course assignments |
-| `course-service` | 8083 | Create, retrieve, update, and delete courses |
-| `grading-service` | 8084 | Upload and update grades, and retrieve grades by student or course |
+This multi-module Spring Boot / Spring Cloud system implements a scalable university management platform built incrementally across laboratories:
 
-The student and professor services use the course service for course-related operations. The grading service validates student and course references against their services.
+| Service / Component | Module | Port | Role & Key Technologies |
+| :--- | :--- | :--- | :--- |
+| **Service Registry** | `discovery-server` | `8761` | Netflix Eureka Server (`@EnableEurekaServer`) for dynamic service registration & discovery |
+| **API Gateway** | `api-gateway` | `8080` | Spring Cloud Gateway (`lb://` dynamic routing via Eureka) — single client entry point |
+| **Student Management** | `student-service` | `8081` | Student profiles, course registrations, grade retrieval + **Resilience4j Circuit Breaker** |
+| **Professor Management** | `professor-service` | `8082` | Faculty profiles and course assignments (resolves `course-service` via Eureka) |
+| **Course Management** | `course-service` | `8083` | Course catalog, descriptions, and curricula |
+| **Grading Service** | `grading-service` | `8084` | Grade upload and updates (validates `student-service` & `course-service` via Eureka) |
 
-## Requirements
+## How to Run
 
-- JDK 25
-- Windows, to use the included batch launcher
+1. Execute `start-all.bat` on Windows (starts Eureka Discovery Server first, followed by the 4 domain microservices and the API Gateway).
+2. Open the Eureka Dashboard at `http://localhost:8761` to confirm all 5 client applications (`API-GATEWAY`, `COURSE-SERVICE`, `GRADING-SERVICE`, `PROFESSOR-SERVICE`, `STUDENT-SERVICE`) are registered with status `UP`.
+3. Import `Lab6_Microservices.postman_collection.json` into Postman and run requests against the API Gateway (`http://localhost:8080`).
 
-## Run the services
+## Circuit Breaker Failure Simulation
 
-From the repository root, run:
-
-```bat
-start-all.bat
-```
-
-The script opens a separate terminal for each service. Keep those terminals open while using the application. The services use in-memory databases, so their data is cleared when they restart.
-
-## Test with Postman
-
-1. Start all four services with `start-all.bat`.
-2. In Postman, choose **Import** and select `University_Microservices.postman_collection.json` from the repository root.
-3. To exercise the complete synchronous flow, run the requests in the collection's **0. End-to-End Synchronous Flow (Run in Order)** folder from Step 1 through Step 7.
-4. The remaining folders contain requests for the individual services.
-
-The collection targets `http://localhost` on ports 8081–8084.
-
-## Author
-
-Popazu George Alexandru (Group 1241 EC)
+1. With all services running, send `POST http://localhost:8080/api/grades` (Step 6) and `GET http://localhost:8080/api/students/1/grades` (Step 7) to confirm normal grade retrieval.
+2. Stop the **Grading Service (:8084)** terminal (`Ctrl + C`).
+3. Re-send `GET http://localhost:8080/api/students/1/grades` twice:
+   - `student-service` catches the failure via Resilience4j (`gradingServiceCB`) and returns a graceful fallback JSON response (`"status": "GRADING_SERVICE_UNAVAILABLE"`).
+   - After 2 failed calls (`minimumNumberOfCalls=2`), `GET http://localhost:8081/actuator/circuitbreakers` shows `"state": "OPEN"`.
+4. Restart `grading-service` and wait 10 seconds (`waitDurationInOpenState=10s`); subsequent calls transition the breaker to `HALF_OPEN` and back to `CLOSED`.
